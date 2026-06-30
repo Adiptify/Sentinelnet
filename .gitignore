@@ -1,0 +1,12 @@
+.env
+node_modules
+__pycache__
+.next
+*.pyc
+*.pyo
+.DS_Store
+dist
+build
+.venv
+venv
+mongo_data

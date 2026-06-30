@@ -1,0 +1,20 @@
+{
+  "credential_harvesting": {
+    "why_isolated": "The device was isolated because a Credential Canary was triggered when the attacker accessed the fake credentials file (admin.txt). This is a deliberate deception mechanism — the file exists only to detect unauthorized access. Any interaction with it is treated as a definitive indicator of compromise.",
+    "most_effective": "The Credential Canary was most effective in this scenario. It detected the attacker within seconds of the credential access event, before any lateral movement could occur. The zero false-positive rate of canary tokens makes them highly reliable.",
+    "how_lateral": "No lateral movement occurred in this scenario. The canary triggered early during the credential theft phase, and automated isolation prevented further propagation across the network. The quarantine VLAN assignment blocked east-west traffic immediately.",
+    "prevention": "Deploy credential canaries on all high-value devices. Enforce least-privilege access so real credentials are never stored in plaintext files. Use password managers and vault solutions for legitimate credential storage. Monitor for any access to sensitive file paths."
+  },
+  "mqtt_abuse": {
+    "why_isolated": "The MQTT Broker was isolated after the MQTT Canary detected an unauthorized topic subscription. The attacker subscribed to a topic that only exists as bait — no legitimate device uses it. The canary system flagged this as a definitive IoT network intrusion.",
+    "most_effective": "The MQTT Canary was the first to fire. It detected the unauthorized subscription before any publish events occurred, giving the SOC team immediate visibility into the attacker's reconnaissance of the IoT message bus.",
+    "how_lateral": "The attacker moved from the initial foothold to the MQTT Broker by using credentials harvested in a prior step. MQTT brokers are often poorly authenticated, making them prime lateral movement targets in IoT environments. The attacker exploited default credentials.",
+    "prevention": "Enable MQTT authentication and ACLs on all brokers. Deploy MQTT canary topics that no legitimate device subscribes to. Monitor broker logs for subscription anomalies. Use TLS for MQTT connections and rotate broker credentials regularly."
+  },
+  "lateral_movement": {
+    "why_isolated": "The PLC was isolated after the attacker moved laterally from Camera-1 using harvested credentials. A Credential Canary on the PLC detected the access attempt — the attacker used fake credentials stored as bait, triggering an immediate critical alert.",
+    "most_effective": "The Credential Canary on the PLC was decisive. Without it, the lateral movement might have gone undetected until ransomware execution. The canary created a high-fidelity alert with zero false positives, allowing instant automated response.",
+    "how_lateral": "The attacker scanned Camera-1, extracted its configuration file containing credentials for the PLC, then authenticated directly to the PLC using those credentials. This is a classic IoT pivot attack — cameras often store credentials for other devices in plaintext config files.",
+    "prevention": "Segment OT networks with strict firewall rules. Rotate PLC credentials regularly. Deploy canary config files containing fake but plausible PLC credentials. Monitor for any authentication attempts to OT devices from IT network segments. Implement network micro-segmentation."
+  }
+}

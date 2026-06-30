@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-healthy:    #FF7100;
+  --color-suspicious: #BE3030;
+  --color-compromised:#810000;
+  --color-isolated:   #630000;
+  --color-teal:       #FF7100;
+  --color-navy:       #1B1717;
+  --color-surface:    #222222;
+  --color-border:     #630000;
+  --color-muted:      #810000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* React Flow overrides */
+.react-flow__background {
+  background-color: var(--color-navy) !important;
+}
+
+.react-flow__minimap {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.react-flow__controls {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.react-flow__controls button {
+  background-color: var(--color-surface) !important;
+  color: #94a3b8 !important;
+  border-color: var(--color-border) !important;
+}
+
+.react-flow__controls button:hover {
+  background-color: var(--color-muted) !important;
+  color: white !important;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-muted);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-teal);
+}
+
+/* Status LED glow effects */
+.led-healthy  { box-shadow: 0 0 8px var(--color-healthy); }
+.led-suspicious { box-shadow: 0 0 8px var(--color-suspicious); }
+.led-compromised { box-shadow: 0 0 8px var(--color-compromised); }
+.led-isolated { box-shadow: 0 0 6px var(--color-isolated); }
+
+/* Canary glow */
+.canary-armed {
+  box-shadow: 0 0 12px rgba(255, 200, 87, 0.6);
+}
+
+/* Glass morphism panels */
+.glass {
+  background: rgba(15, 30, 53, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+}
+
+/* Animated gradient background for critical alerts */
+@keyframes threat-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.threat-pulse {
+  animation: threat-pulse 1.5s ease-in-out infinite;
+}
+
+/* Marching ants for under_attack edges */
+@keyframes march {
+  to { stroke-dashoffset: -20; }
+}
+
+/* Node context menu */
+.context-menu {
+  position: fixed;
+  z-index: 1000;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 4px;
+  min-width: 160px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.context-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #94a3b8;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+
+.context-menu button:hover {
+  background: var(--color-muted);
+  color: white;
+}

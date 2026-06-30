@@ -1,0 +1,59 @@
+version: '3.9'
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: canary_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-canary}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS:-canarypass}
+      MONGO_INITDB_DATABASE: canary_guardian
+    volumes: [mongo_data:/data/db]
+    networks: [canary_net]
+    healthcheck:
+      test: ['CMD','mongosh','--eval','db.adminCommand("ping")']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: { context: ./backend, dockerfile: Dockerfile }
+    container_name: canary_backend
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      MONGO_URL: mongodb://${MONGO_USER:-canary}:${MONGO_PASS:-canarypass}@mongo:27017/canary_guardian?authSource=admin
+      MONGO_DB: canary_guardian
+    depends_on:
+      mongo: { condition: service_healthy }
+    networks: [canary_net]
+    healthcheck:
+      test: ['CMD','curl','-f','http://localhost:8000/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost/api}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost/ws}
+    container_name: canary_frontend
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [canary_net]
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: canary_nginx
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    volumes: ['./nginx/nginx.conf:/etc/nginx/nginx.conf:ro']
+    depends_on: [frontend, backend]
+    networks: [canary_net]
+
+volumes: { mongo_data: {} }
+networks: { canary_net: { driver: bridge } }

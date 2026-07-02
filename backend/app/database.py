@@ -24,6 +24,13 @@ class InMemoryCollection:
             return dict(doc)
         return None
 
+    async def delete_one(self, filter_dict):
+        key = filter_dict.get('id')
+        if key in self.data:
+            del self.data[key]
+            return {"deleted_count": 1}
+        return {"deleted_count": 0}
+
     def find(self, filter_dict=None, projection=None):
         class MockCursor:
             def __init__(self, data_list):
@@ -82,7 +89,12 @@ use_in_memory = False
 in_memory_db = {
     'topologies': InMemoryCollection('topologies'),
     'sessions': InMemoryCollection('sessions'),
-    'reports': InMemoryCollection('reports')
+    'reports': InMemoryCollection('reports'),
+    'devices': InMemoryCollection('devices'),
+    'canaries': InMemoryCollection('canaries'),
+    'alerts': InMemoryCollection('alerts'),
+    'incidents': InMemoryCollection('incidents'),
+    'quarantines': InMemoryCollection('quarantines'),
 }
 
 # Initialize MongoDB client
@@ -135,6 +147,14 @@ class CollectionProxy:
             use_in_memory = True
             return self.target.find(*args, **kwargs)
 
+    async def delete_one(self, *args, **kwargs):
+        try:
+            return await self.target.delete_one(*args, **kwargs)
+        except Exception as e:
+            logger.warning(f"MongoDB delete_one operation failed ({e}). Falling back to in-memory storage.")
+            use_in_memory = True
+            return await self.target.delete_one(*args, **kwargs)
+
     async def insert_one(self, *args, **kwargs):
         try:
             return await self.target.insert_one(*args, **kwargs)
@@ -155,6 +175,11 @@ class CollectionProxy:
 topologies_col = CollectionProxy('topologies')
 sessions_col = CollectionProxy('sessions')
 reports_col = CollectionProxy('reports')
+devices_col = CollectionProxy('devices')
+canaries_col = CollectionProxy('canaries')
+alerts_col = CollectionProxy('alerts')
+incidents_col = CollectionProxy('incidents')
+quarantines_col = CollectionProxy('quarantines')
 
 async def ping_db() -> bool:
     global use_in_memory

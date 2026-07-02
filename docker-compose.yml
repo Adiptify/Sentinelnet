@@ -1,4 +1,3 @@
-version: '3.9'
 services:
   mongo:
     image: mongo:7.0
@@ -16,6 +15,19 @@ services:
       timeout: 5s
       retries: 5
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: canary_ollama
+    restart: unless-stopped
+    volumes: [ollama_data:/root/.ollama]
+    networks: [canary_net]
+    healthcheck:
+      test: ['CMD','curl','-sf','http://localhost:11434/api/version']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
   backend:
     build: { context: ./backend, dockerfile: Dockerfile }
     container_name: canary_backend
@@ -24,8 +36,10 @@ services:
     environment:
       MONGO_URL: mongodb://${MONGO_USER:-canary}:${MONGO_PASS:-canarypass}@mongo:27017/canary_guardian?authSource=admin
       MONGO_DB: canary_guardian
+      OLLAMA_BASE_URL: http://ollama:11434
     depends_on:
       mongo: { condition: service_healthy }
+      ollama: { condition: service_healthy }
     networks: [canary_net]
     healthcheck:
       test: ['CMD','curl','-f','http://localhost:8000/health']
@@ -55,5 +69,7 @@ services:
     depends_on: [frontend, backend]
     networks: [canary_net]
 
-volumes: { mongo_data: {} }
+volumes:
+  mongo_data: {}
+  ollama_data: {}
 networks: { canary_net: { driver: bridge } }

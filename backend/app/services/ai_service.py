@@ -1,4 +1,4 @@
-import anthropic
+import ollama
 import json
 import logging
 from pathlib import Path
@@ -44,67 +44,60 @@ def _offline_answer(scenario_id: str, question: str) -> str:
             return answers[ans_key]
     return answers.get('prevention', 'No offline answer available for this question.')
 
-async def query_ai(question: str, context: dict, scenario_id: str) -> dict:
-    if not settings.anthropic_api_key:
-        return {'answer': _offline_answer(scenario_id, question), 'offline': True}
-
+def _get_ollama_client() -> ollama.AsyncClient:
+    headers = None
+    if settings.ollama_api_key:
+        headers = {"Authorization": f"Bearer {settings.ollama_api_key}"}
+    
+    # Modern versions of ollama python client accept headers
     try:
-        # P-07 specified 'claude-sonnet-4-6' as the model to use
-        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+        return ollama.AsyncClient(host=settings.ollama_base_url, headers=headers)
+    except TypeError:
+        # Fallback if the installed version doesn't support headers parameter
+        return ollama.AsyncClient(host=settings.ollama_base_url)
+
+async def query_ai(question: str, context: dict, scenario_id: str) -> dict:
+    try:
+        client = _get_ollama_client()
         system = (
             'You are a cybersecurity analyst assistant for a deception lab simulation. '
             'Answer questions using only the simulation context provided. Be concise.'
         )
         user_content = f'Context: {json.dumps(context, default=str)}\n\nQuestion: {question}'
         
-        message = await client.messages.create(
-            model='claude-sonnet-4-6',
-            max_tokens=600,
-            system=system,
-            messages=[{'role': 'user', 'content': user_content}]
+        response = await client.chat(
+            model=settings.ollama_model,
+            messages=[
+                {'role': 'system', 'content': system},
+                {'role': 'user', 'content': user_content}
+            ]
         )
-        return {'answer': message.content[0].text, 'offline': False}
+        return {'answer': response['message']['content'], 'offline': False}
 
-    except anthropic.RateLimitError:
-        import asyncio
-        await asyncio.sleep(5)
-        try:
-            message = await client.messages.create(
-                model='claude-sonnet-4-6',
-                max_tokens=600,
-                system=system,
-                messages=[{'role': 'user', 'content': user_content}]
-            )
-            return {'answer': message.content[0].text, 'offline': False}
-        except Exception as e:
-            logger.error(f"Error in AI query retry: {e}")
-            return {'answer': _offline_answer(scenario_id, question), 'offline': True}
     except Exception as e:
-        logger.error(f"Error in AI query: {e}")
+        logger.error(f"Error in AI query (Ollama): {e}")
         return {'answer': _offline_answer(scenario_id, question), 'offline': True}
 
 async def generate_topology(prompt: str) -> dict:
-    if not settings.anthropic_api_key:
-        return {'error': 'AI topology generation requires ANTHROPIC_API_KEY.'}
-
     try:
-        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+        client = _get_ollama_client()
         system = (
             'You are a network topology generator. Return ONLY valid JSON matching this schema:\n'
-            '{ name: string, devices: [{ id, type, label, position:{x,y}, canaries:[], status:"healthy", metrics:{cpu:0,ram:0,pktSent:0,pktRecv:0} }],\n'
-            'edges: [{ id, source, target, status:"active" }] }\n'
+            '{ "name": "string", "devices": [{ "id": "string", "type": "string", "label": "string", "position": {"x": 0, "y": 0}, "canaries": [], "status": "healthy", "metrics": {"cpu": 0, "ram": 0, "pktSent": 0, "pktRecv": 0} }],\n'
+            '"edges": [{ "id": "string", "source": "string", "target": "string", "status": "active" }] }\n'
             'device types: router switch firewall gateway workstation plc hmi mqtt_broker camera sensor server attacker canary_node.\n'
             'No markdown, no explanation, JSON only.'
         )
         
-        msg = await client.messages.create(
-            model='claude-sonnet-4-6',
-            max_tokens=1200,
-            system=system,
-            messages=[{'role': 'user', 'content': prompt}]
+        response = await client.chat(
+            model=settings.ollama_model,
+            messages=[
+                {'role': 'system', 'content': system},
+                {'role': 'user', 'content': prompt}
+            ]
         )
         
-        text = msg.content[0].text.strip()
+        text = response['message']['content'].strip()
         # Find JSON boundaries if markdown blocks leaked
         if '```json' in text:
             text = text.split('```json')[1].split('```')[0].strip()
@@ -113,5 +106,5 @@ async def generate_topology(prompt: str) -> dict:
             
         return json.loads(text)
     except Exception as e:
-        logger.error(f"Error generating topology: {e}")
+        logger.error(f"Error generating topology via Ollama: {e}")
         return {'error': f"Failed to generate topology: {str(e)}"}

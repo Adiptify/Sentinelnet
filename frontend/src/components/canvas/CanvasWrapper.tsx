@@ -59,8 +59,8 @@ function CanvasInner({
     nodeId: '',
   })
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<RFEdge>([])
 
   // Sync from store topology to local state
   React.useEffect(() => {
